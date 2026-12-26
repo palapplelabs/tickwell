@@ -1,0 +1,7 @@
+// Defaults. Put your own values in Local.xcconfig next to this file (it is not committed).
+DEVELOPMENT_TEAM =
+// Host name of your Tickwell server, without https://
+TICKWELL_HOST = tasks.example.com
+// URL prefix the server is published under, with a trailing slash, or empty for the root.
+TICKWELL_PATH =
+#include? "Local.xcconfig"

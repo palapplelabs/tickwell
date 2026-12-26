@@ -1,0 +1,62 @@
+name: Tickwell
+options:
+  bundleIdPrefix: com.palapple
+  deploymentTarget:
+    iOS: "17.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    CODE_SIGN_STYLE: Automatic
+# Your server and Apple team live in Config.xcconfig and the untracked Local.xcconfig.
+configFiles:
+  Debug: Config.xcconfig
+  Release: Config.xcconfig
+targets:
+  Tickwell:
+    type: application
+    platform: iOS
+    sources: [Tickwell]
+    entitlements:
+      path: Tickwell/Tickwell.entitlements
+      properties:
+        com.apple.developer.associated-domains:
+          # ?mode=developer makes development builds read the association file directly instead of
+          # via Apple's CDN. Remove it before any TestFlight or App Store build.
+          - webcredentials:$(TICKWELL_HOST)?mode=developer
+    info:
+      path: Tickwell/Info.plist
+      properties:
+        CFBundleDisplayName: Tickwell
+        TickwellHost: $(TICKWELL_HOST)
+        TickwellPath: $(TICKWELL_PATH)
+        UILaunchScreen: {}
+        UIAppFonts: [Figtree.ttf]
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        # Lets Simulator debug builds talk to a local dev server over http://localhost.
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.palapple.Tickwell
+        TARGETED_DEVICE_FAMILY: "1"
+        MARKETING_VERSION: "0.1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+  TickwellTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [TickwellTests]
+    dependencies:
+      - target: Tickwell
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: com.palapple.TickwellTests
+schemes:
+  Tickwell:
+    build:
+      targets:
+        Tickwell: all
+    test:
+      targets: [TickwellTests]
