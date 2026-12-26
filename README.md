@@ -1,5 +1,8 @@
 <p align="center">
-  <img src="public/logo.png" alt="Tickwell" width="280">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/logo-dark.png">
+    <img src="public/logo.png" alt="Tickwell" width="280">
+  </picture>
 </p>
 
 <p align="center">
