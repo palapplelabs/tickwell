@@ -27,11 +27,15 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "TICKWELL_HOST", setting("tickwell.host", "tasks.example.com"))
         buildConfigField("String", "TICKWELL_PATH", setting("tickwell.path", ""))
+        // Points the app back at your site, which passkey sign-in checks.
+        val host = local.getProperty("tickwell.host", "tasks.example.com").trim()
+        resValue("string", "asset_statements", """[{\"include\": \"https://$host/.well-known/assetlinks.json\"}]""")
     }
 
     buildFeatures {
         compose = true
         buildConfig = true
+        resValues = true
     }
 
     compileOptions {

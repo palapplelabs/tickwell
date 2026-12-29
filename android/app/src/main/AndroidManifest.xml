@@ -13,6 +13,7 @@
         android:label="Tickwell"
         android:supportsRtl="true"
         android:theme="@style/Theme.Tickwell">
+        <meta-data android:name="asset_statements" android:resource="@string/asset_statements" />
         <activity
             android:name=".MainActivity"
             android:exported="true"
