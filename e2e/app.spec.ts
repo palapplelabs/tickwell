@@ -30,20 +30,23 @@ test('create a list, work a task through it, and find it again after reload', as
   await expect(page.getByRole('button', { name: 'Water plants', exact: true })).toHaveCount(2);
 });
 
-test('attaches several files and keeps a note typed just before reload', async ({ page }) => {
+test('attaches several files and keeps a note typed just before reload', async ({ page }, testInfo) => {
+  // Repeated runs share one server, so each needs its own task.
+  const title = `Paperwork ${testInfo.repeatEachIndex}`;
   await page.goto('/#/inbox');
   const add = page.getByRole('textbox', { name: 'Add a task' });
-  await add.fill('Paperwork');
+  await add.fill(title);
   await add.press('Enter');
-  await page.getByRole('button', { name: 'Paperwork', exact: true }).click();
+  await page.getByRole('button', { name: title, exact: true }).click();
   const details = page.getByRole('complementary', { name: 'Task details' });
   await details.locator('input[type=file]').setInputFiles(['a.txt', 'b.txt'].map((name) => ({ name, mimeType: 'text/plain', buffer: Buffer.from(name) })));
   await expect(details.getByRole('link')).toHaveCount(2);
-  const saved = page.waitForResponse((r) => r.url().endsWith('/api/changes'));
+  // Attaching also posts changes, and those can still be in flight, so wait for the one carrying the note.
+  const saved = page.waitForResponse((r) => r.url().endsWith('/api/changes') && !!r.request().postData()?.includes('Sign page two'));
   await details.getByRole('textbox', { name: 'Add note' }).fill('Sign page two');
   await saved;
   await page.reload();
-  await page.getByRole('button', { name: 'Paperwork', exact: true }).click();
+  await page.getByRole('button', { name: title, exact: true }).click();
   await expect(details.getByRole('textbox', { name: 'Add note' })).toHaveValue('Sign page two');
 });
 
