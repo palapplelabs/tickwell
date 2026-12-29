@@ -1,3 +1,4 @@
+import { createHash, generateKeyPairSync, sign } from 'node:crypto';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -15,7 +16,9 @@ const dir = mkdtempSync(join(tmpdir(), 'tickwell-auth-'));
 mkdirSync(join(dir, 'web'));
 writeFileSync(join(dir, 'web', 'index.html'), '<p>app</p>');
 const db = openDb(dir);
-const server = createApp(db, dir, join(dir, 'web'), { publicOrigin: ORIGIN, basePath: '/tickwell', disabled: false });
+const FINGERPRINT = Array.from({ length: 32 }, (_, i) => i.toString(16).padStart(2, '0')).join(':').toUpperCase();
+const { androidOrigins } = readConfig({ ANDROID_CERT_SHA256: FINGERPRINT }, 1);
+const server = createApp(db, dir, join(dir, 'web'), { publicOrigin: ORIGIN, basePath: '/tickwell', disabled: false, androidOrigins });
 let base = '';
 let visitor = 0;
 
@@ -159,6 +162,40 @@ describe('passkey enrolment', () => {
     const res = await call('/api/auth/login/verify', { method: 'POST', body: { ceremony, response: { id: 'not-a-key' } } });
     expect(res.status).toBe(401);
     expect(await res.json()).toEqual({ error: 'Sign-in failed' });
+  });
+});
+
+describe('sign-in from the Android app', () => {
+  /** A software passkey: enough of WebAuthn to produce a genuine signature over a chosen origin. */
+  const signInFrom = async (id: string, origin: string) => {
+    const { publicKey, privateKey } = generateKeyPairSync('ec', { namedCurve: 'P-256' });
+    const { x, y } = publicKey.export({ format: 'jwk' });
+    const cose = Buffer.concat([Buffer.from('a5010203262001215820', 'hex'), Buffer.from(x!, 'base64url'), Buffer.from('225820', 'hex'), Buffer.from(y!, 'base64url')]);
+    db.auth.addPasskey({ id, publicKey: new Uint8Array(cose), counter: 0, transports: [], name: id });
+
+    const call = client();
+    const { ceremony, options } = await (await call('/api/auth/login/options', { method: 'POST', body: {} })).json();
+    const sha = (data: string | Buffer) => createHash('sha256').update(data).digest();
+    const authenticatorData = Buffer.concat([sha('localhost'), Buffer.from([0x05, 0, 0, 0, 1])]);
+    const clientDataJSON = Buffer.from(JSON.stringify({ type: 'webauthn.get', challenge: options.challenge, origin }));
+    const signature = sign('sha256', Buffer.concat([authenticatorData, sha(clientDataJSON)]), privateKey);
+    const response = {
+      id, rawId: id, type: 'public-key', clientExtensionResults: {},
+      response: { authenticatorData: authenticatorData.toString('base64url'), clientDataJSON: clientDataJSON.toString('base64url'), signature: signature.toString('base64url') },
+    };
+    return call('/api/auth/login/verify', { method: 'POST', body: { ceremony, response } });
+  };
+
+  test('accepts the configured app certificate and no other', async () => {
+    const ok = await signInFrom('android-ok', androidOrigins![0]!);
+    expect(ok.status).toBe(200);
+    expect(ok.headers.get('set-cookie')).toMatch(/tickwell_session=/);
+    expect((await signInFrom('android-other', 'android:apk-key-hash:AAAA')).status).toBe(401);
+  });
+
+  test('derives the origin from the certificate fingerprint', () => {
+    expect(androidOrigins).toEqual([`android:apk-key-hash:${Buffer.from(Array.from({ length: 32 }, (_, i) => i)).toString('base64url')}`]);
+    expect(() => readConfig({ ANDROID_CERT_SHA256: 'AB:CD' }, 1)).toThrow(/SHA-256/);
   });
 });
 

@@ -1,0 +1,12 @@
+# Your server address and SDK path live here.
+local.properties
+.gradle/
+.kotlin/
+build/
+*.apk
+*.aab
+*.jks
+*.keystore
+.idea/
+*.iml
+.DS_Store
