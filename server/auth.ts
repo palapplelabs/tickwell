@@ -7,7 +7,13 @@ import {
 import { SESSION_MS, type AuthStore } from './authStore.ts';
 import { HttpError, readJson, send } from './http.ts';
 
-export interface AuthConfig { publicOrigin: string; basePath: string; disabled: boolean }
+export interface AuthConfig {
+  publicOrigin: string;
+  basePath: string;
+  disabled: boolean;
+  /** Extra passkey origins for the Android app. Used for sign-in only; passkeys are still created on the web. */
+  androidOrigins?: string[];
+}
 
 const COOKIE = 'tickwell_session';
 const CEREMONY_MS = 120_000;
@@ -87,7 +93,7 @@ export function createAuth(store: AuthStore, config: AuthConfig, now: () => numb
     let result;
     try {
       result = await verifyAuthenticationResponse({
-        response, expectedChallenge: challenge, expectedOrigin: config.publicOrigin, expectedRPID: rpID, requireUserVerification: true,
+        response, expectedChallenge: challenge, expectedOrigin: [config.publicOrigin, ...(config.androidOrigins ?? [])], expectedRPID: rpID, requireUserVerification: true,
         credential: { id: passkey.id, publicKey: passkey.publicKey as Uint8Array<ArrayBuffer>, counter: passkey.counter, transports: passkey.transports as never },
       });
     } catch {
