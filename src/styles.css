@@ -144,6 +144,8 @@ h1, h2 { font-weight: 700; letter-spacing: -0.01em; }
 .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
 .toasts { position: fixed; bottom: 16px; right: 16px; z-index: 20; display: flex; flex-direction: column; gap: 8px; }
 .toast { display: flex; align-items: center; gap: 10px; background: var(--card); border: 1px solid var(--accent); border-radius: var(--radius); padding: 10px 14px; box-shadow: 0 8px 24px #0003; max-width: 420px; }
+.toast > .link { margin-right: auto; text-align: left; }
+.toast > :not(.link) { flex-shrink: 0; }
 .toast.error { border-color: var(--danger); color: var(--danger); }
 
 @media (max-width: 720px) {
